@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { JobDetails } from '../types';
 
@@ -42,7 +41,6 @@ export async function extractJobDetails(jobDescription: string): Promise<JobDeta
         const jsonText = response.text.trim();
         const parsedJson = JSON.parse(jsonText);
         
-        // Basic validation
         if (
             !parsedJson ||
             !Array.isArray(parsedJson.skills) ||
@@ -60,39 +58,28 @@ export async function extractJobDetails(jobDescription: string): Promise<JobDeta
     }
 }
 
-export async function summarizeProfileFromUrl(linkedinUrl: string): Promise<string> {
-    if (!linkedinUrl) {
-        return "";
-    }
-    try {
-        // Basic validation to prevent unnecessary API calls
-        new URL(linkedinUrl);
-    } catch {
-        console.warn("Invalid LinkedIn URL provided:", linkedinUrl);
+export async function summarizeResume(resumeText: string): Promise<string> {
+    if (!resumeText.trim()) {
         return "";
     }
 
     try {
-        const prompt = `Using Google Search, find the public LinkedIn profile at ${linkedinUrl}.
-        Summarize the key professional qualifications, skills, and experiences into a concise, single paragraph of about 3-4 sentences.
+        const prompt = `Analyze the following resume text and summarize the key professional qualifications, skills, and experiences.
+        The output should be a concise, single paragraph of about 3-4 sentences.
         This summary will be used to pre-fill a qualifications section for a job application referral request.
-        Focus on information that highlights their professional strengths.
-        If the profile is not publicly accessible or you cannot find relevant information, return an empty string.`;
+        Focus on information that highlights the person's professional strengths and top skills.
+
+        ---RESUME TEXT---
+        ${resumeText}`;
 
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: prompt,
-            config: {
-                tools: [{googleSearch: {}}],
-            },
         });
-
-        // NOTE: Per guidelines, grounding sources are available in response.candidates?.[0]?.groundingMetadata?.groundingChunks
-        // but are not displayed here to keep the UI focused on the primary task of message generation.
 
         return response.text.trim();
     } catch (error) {
-        console.error("Error summarizing LinkedIn profile:", error);
+        console.error("Error summarizing resume:", error);
         // Fail gracefully to not interrupt the user flow
         return "";
     }
@@ -111,7 +98,7 @@ export async function generateReferralMessage(jobUrl: string, details: JobDetail
             - Skills: ${details.skills.join(', ')}
             - Experience: ${details.experience}
             - Education: ${details.education}
-        - **My Profile Summary/Key Qualifications:**
+        - **My Profile Summary/Key Qualifications (from my resume):**
             - ${userProfile}
 
         **Instructions:**
@@ -133,5 +120,63 @@ export async function generateReferralMessage(jobUrl: string, details: JobDetail
     } catch (error) {
         console.error("Error generating referral message:", error);
         throw new Error("Failed to generate the referral message. Please try again.");
+    }
+}
+
+export async function fetchJobDescriptionFromUrl(jobUrl: string): Promise<string> {
+    try {
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: `Please act as a web scraper. Go to the following URL and extract the full text of the job description. Return ONLY the raw text of the job description, with no introductory phrases, summaries, or other commentary. URL: ${jobUrl}`,
+            config: {
+                tools: [{ googleSearch: {} }],
+            },
+        });
+        
+        const text = response.text.trim();
+        if (!text) {
+            throw new Error("Could not find a job description at the provided URL. Please paste it manually.");
+        }
+        return text;
+    } catch (error) {
+        console.error("Error fetching job description:", error);
+        throw new Error("Failed to fetch the job description from the URL. The site may be blocking automated access. Please paste it manually.");
+    }
+}
+
+async function fileToGenerativePart(file: File): Promise<{ inlineData: { data: string; mimeType: string; } }> {
+    const base64EncodedDataPromise = new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve((reader.result as string).split(',')[1]);
+        reader.readAsDataURL(file);
+    });
+    return {
+        inlineData: {
+            data: await base64EncodedDataPromise,
+            mimeType: file.type
+        }
+    };
+}
+
+export async function extractTextFromPdf(pdfFile: File): Promise<string> {
+    if (pdfFile.type !== 'application/pdf') {
+        throw new Error("Uploaded file is not a PDF.");
+    }
+    try {
+        const pdfPart = await fileToGenerativePart(pdfFile);
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: {
+                parts: [
+                    { text: "Extract all the text from this resume PDF. Return only the raw text content, preserving formatting like line breaks where possible. Do not add any commentary or summary." },
+                    pdfPart
+                ]
+            }
+        });
+
+        return response.text.trim();
+    } catch (error) {
+        console.error("Error extracting text from PDF:", error);
+        throw new Error("Failed to parse the PDF file. Please try pasting the content manually.");
     }
 }

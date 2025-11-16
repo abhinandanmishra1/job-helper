@@ -97,7 +97,7 @@ const DetailsVerification: React.FC<DetailsVerificationProps> = ({ details, init
                         placeholder="Briefly summarize your experience and skills that match this job. e.g., 'Experienced full-stack developer with 5 years in React and Node.js, specializing in building scalable fintech applications.'"
                         required
                     />
-                     {initialProfile && <p className="text-xs text-gray-500 mt-1">This summary was pre-filled based on your LinkedIn profile.</p>}
+                     {initialProfile && <p className="text-xs text-gray-500 mt-1">This summary was pre-filled based on your saved resume.</p>}
                 </div>
             </div>
 

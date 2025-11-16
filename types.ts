@@ -11,11 +11,15 @@ export interface JobDetails {
     education: string;
 }
 
+export interface UserProfile {
+    resumeText: string;
+}
+
 export interface AppState {
     currentStep: Step;
     jobUrl: string;
     jobDescription: string;
-    linkedinUrl: string;
+    resumeText: string;
     extractedDetails: JobDetails | null;
     userProfile: string;
     generatedMessage: string;

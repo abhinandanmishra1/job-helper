@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 interface MessageResultProps {
@@ -8,9 +7,10 @@ interface MessageResultProps {
 
 const MessageResult: React.FC<MessageResultProps> = ({ message, onReset }) => {
     const [isCopied, setIsCopied] = useState(false);
+    const [editableMessage, setEditableMessage] = useState(message);
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(message);
+        navigator.clipboard.writeText(editableMessage);
         setIsCopied(true);
         setTimeout(() => setIsCopied(false), 2000);
     };
@@ -24,10 +24,11 @@ const MessageResult: React.FC<MessageResultProps> = ({ message, onReset }) => {
             
             <div className="relative">
                 <textarea
-                    readOnly
-                    value={message}
+                    value={editableMessage}
+                    onChange={(e) => setEditableMessage(e.target.value)}
                     rows={12}
                     className="w-full p-4 border border-gray-300 rounded-lg shadow-inner bg-gray-50 text-gray-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    aria-label="Generated referral message"
                 />
             </div>
             
