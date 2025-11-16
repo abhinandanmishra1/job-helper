@@ -1,14 +1,18 @@
 
 import React from 'react';
 
-const Header: React.FC = () => {
+interface HeaderProps {
+    onShowSavedMessages: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onShowSavedMessages }) => {
     return (
         <header className="bg-white shadow-md">
-            <div className="container mx-auto max-w-4xl px-4 py-4">
+            <div className="container mx-auto max-w-4xl px-4 py-4 flex justify-between items-center">
                 <div className="flex items-center space-x-3">
                     <svg
                         className="w-8 h-8 text-blue-600"
-                        xmlns="http://www.w3.org/2000/svg"
+                        xmlns="http://www.w.org/2000/svg"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -22,6 +26,15 @@ const Header: React.FC = () => {
                     </svg>
                     <h1 className="text-2xl font-bold text-gray-800 tracking-tight">AI Referral Assistant</h1>
                 </div>
+                <button
+                    onClick={onShowSavedMessages}
+                    className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-3.125L5 18V4z" />
+                    </svg>
+                    Saved Messages
+                </button>
             </div>
         </header>
     );

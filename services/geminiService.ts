@@ -127,20 +127,20 @@ export async function fetchJobDescriptionFromUrl(jobUrl: string): Promise<string
     try {
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
-            contents: `Please act as a web scraper. Go to the following URL and extract the full text of the job description. Return ONLY the raw text of the job description, with no introductory phrases, summaries, or other commentary. URL: ${jobUrl}`,
+            contents: `Please act as a web scraper. Go to the following URL and extract the full text of the job description. Return ONLY the raw text of the job description. If you cannot find a job description, or if the content is clearly not a job posting (e.g., a blog post, a company's homepage), return the exact string "[FETCH_FAILED]". Do not return any other text, summaries, or commentary. URL: ${jobUrl}`,
             config: {
                 tools: [{ googleSearch: {} }],
             },
         });
         
         const text = response.text.trim();
-        if (!text) {
-            throw new Error("Could not find a job description at the provided URL. Please paste it manually.");
+        if (!text || text.includes("[FETCH_FAILED]")) {
+            throw new Error("Could not find a valid job description at the provided URL. Please paste it manually.");
         }
         return text;
     } catch (error) {
         console.error("Error fetching job description:", error);
-        throw new Error("Failed to fetch the job description from the URL. The site may be blocking automated access. Please paste it manually.");
+        throw new Error("Failed to fetch the job description from the URL. The site may be blocking automated access or the URL is incorrect. Please paste it manually.");
     }
 }
 

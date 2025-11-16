@@ -1,4 +1,3 @@
-
 export enum Step {
     Input = 1,
     Verify = 2,
@@ -25,4 +24,13 @@ export interface AppState {
     generatedMessage: string;
     isLoading: boolean;
     error: string | null;
+    manualDescriptionRequired: boolean;
+    isDrawerOpen: boolean;
+}
+
+export interface SavedMessage {
+    id: string;
+    jobUrl: string;
+    message: string;
+    timestamp: number;
 }

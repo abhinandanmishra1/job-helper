@@ -9,22 +9,22 @@ interface JobInputFormProps {
     resumeText: string;
     onResumeTextChange: (value: string) => void;
     onAnalyze: () => void;
-    onFetchDescription: () => Promise<void>;
     onParsePdf: (file: File) => Promise<void>;
     isLoading: boolean;
     onSaveProfile: () => void;
+    manualDescriptionRequired: boolean;
 }
 
 const JobInputForm: React.FC<JobInputFormProps> = ({
     jobUrl, onJobUrlChange,
     jobDescription, onJobDescriptionChange,
     resumeText, onResumeTextChange,
-    onAnalyze, onFetchDescription, onParsePdf,
-    isLoading, onSaveProfile
+    onAnalyze, onParsePdf,
+    isLoading, onSaveProfile,
+    manualDescriptionRequired
 }) => {
     const [urlError, setUrlError] = useState('');
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
-    const [isFetching, setIsFetching] = useState(false);
     const [isParsing, setIsParsing] = useState(false);
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,15 +52,6 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
         e.target.value = ''; // Reset file input to allow re-uploading the same file
     };
 
-    const handleFetch = async () => {
-        setIsFetching(true);
-        try {
-            await onFetchDescription();
-        } finally {
-            setIsFetching(false);
-        }
-    };
-
     const handleSave = () => {
         onSaveProfile();
         setSaveStatus('saved');
@@ -78,15 +69,12 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
             isValid = false;
         }
 
-        if (isValid && jobDescription) {
+        if (isValid) {
             onAnalyze();
-        } else if (isValid && !jobDescription) {
-            // Prompt user to fetch or paste description
-            alert("Please fetch or paste the job description before analyzing.");
         }
     };
 
-    const isAnalyzeDisabled = isLoading || isFetching || isParsing || !jobUrl || !jobDescription;
+    const isAnalyzeDisabled = isLoading || isParsing || !jobUrl || (manualDescriptionRequired && !jobDescription);
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -94,7 +82,7 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
                 <label htmlFor="jobUrl" className="block text-sm font-medium text-gray-700">
                     Job Posting URL
                 </label>
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex">
                     <input
                         type="url"
                         id="jobUrl"
@@ -105,30 +93,26 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
                         required
                         aria-describedby="jobUrl-error"
                     />
-                    <button
-                        type="button"
-                        onClick={handleFetch}
-                        disabled={isFetching || isLoading || !jobUrl}
-                        className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400"
-                    >
-                        {isFetching ? <LoadingSpinner /> : 'Fetch Description'}
-                    </button>
                 </div>
                 {urlError && <p id="jobUrl-error" className="text-red-500 text-xs mt-1">{urlError}</p>}
             </div>
-            <div>
-                <label htmlFor="jobDescription" className="block text-sm font-medium text-gray-700 mb-1">
-                    Job Description
-                </label>
-                <textarea
-                    id="jobDescription"
-                    rows={8}
-                    value={jobDescription}
-                    onChange={(e) => onJobDescriptionChange(e.target.value)}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    placeholder="Click 'Fetch Description' or paste the job description here..."
-                />
-            </div>
+
+            {manualDescriptionRequired && (
+                <div>
+                    <label htmlFor="jobDescription" className="block text-sm font-medium text-gray-700 mb-1">
+                        Job Description
+                    </label>
+                    <textarea
+                        id="jobDescription"
+                        rows={8}
+                        value={jobDescription}
+                        onChange={(e) => onJobDescriptionChange(e.target.value)}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        placeholder="Please paste the job description here..."
+                        required
+                    />
+                </div>
+            )}
 
             <div className="space-y-4 rounded-lg border border-gray-200 p-4 bg-gray-50">
                 <div className="flex justify-between items-center">
@@ -139,7 +123,7 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
                      <button
                         type="button"
                         onClick={handleSave}
-                        disabled={saveStatus === 'saved' || isLoading}
+                        disabled={saveStatus === 'saved' || isLoading || isParsing}
                         className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 disabled:bg-green-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
                     >
                         {saveStatus === 'saved' ? 'Saved!' : 'Save Profile'}
@@ -188,7 +172,7 @@ const JobInputForm: React.FC<JobInputFormProps> = ({
                     disabled={isAnalyzeDisabled}
                     className="inline-flex items-center justify-center px-6 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
                 >
-                    {isLoading && !isFetching && !isParsing ? <LoadingSpinner /> : 'Analyze Job'}
+                    {isLoading && !isParsing ? <LoadingSpinner /> : 'Analyze Job'}
                 </button>
             </div>
         </form>
