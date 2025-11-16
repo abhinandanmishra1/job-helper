@@ -1,0 +1,5 @@
+{
+  "name": "LinkedIn Referral Assistant",
+  "description": "An AI-powered application to streamline the process of securing job referrals on LinkedIn by extracting job requirements and generating personalized referral request messages.",
+  "requestFramePermissions": []
+}
